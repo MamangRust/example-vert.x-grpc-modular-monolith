@@ -1,0 +1,60 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: vertx_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vertxdb
+      POSTGRES_USER: vertx
+      POSTGRES_PASSWORD: vertx
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vertx -d vertxdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  product:
+    build:
+      context: .
+      dockerfile: product/Dockerfile
+    container_name: vertx_product
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./product/src/main/resources:/app/config
+    ports:
+      - "9090:9090"
+    environment:
+      JAVA_OPTS: "-Xms128m -Xmx256m"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9090 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    container_name: vertx_gateway
+    restart: unless-stopped
+    depends_on:
+      product:
+        condition: service_healthy
+    volumes:
+      - ./gateway/src/main/resources:/app/config
+    ports:
+      - "8080:8080"
+    environment:
+      JAVA_OPTS: "-Xms128m -Xmx256m"
+
+volumes:
+  postgres_data:

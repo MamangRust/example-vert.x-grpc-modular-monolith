@@ -1,0 +1,12 @@
+{
+  "host": "0.0.0.0",
+  "grpc_port": 9090,
+  "database": {
+    "host": "postgres",
+    "port": 5432,
+    "database": "vertxdb",
+    "user": "vertx",
+    "password": "vertx",
+    "pool_size": 5
+  }
+}
